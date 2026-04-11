@@ -39,17 +39,22 @@ export async function POST(req: Request) {
     );
     const normalizedUserMessage =
       typeof userMessage === "string" ? userMessage : "";
+    const hasUserMessage = normalizedUserMessage.trim() !== "";
 
     const chatMessages: ChatCompletionMessageParam[] = [
       { role: "system", content: SYSTEM_PROMPT },
-      ...validMessages.map(
-        (m): ChatCompletionMessageParam => ({
-          role: m.role,
-          content: m.content,
-        }),
-      ),
-      { role: "user", content: normalizedUserMessage },
     ];
+
+    for (const m of validMessages) {
+      chatMessages.push({
+        role: m.role,
+        content: m.content,
+      });
+    }
+
+    if (hasUserMessage) {
+      chatMessages.push({ role: "user", content: normalizedUserMessage });
+    }
 
     const response = await groq.chat.completions.create({
       model: "llama-3.3-70b-versatile",
