@@ -7,6 +7,11 @@ type IncomingMessage = {
   content?: unknown;
 };
 
+type ValidIncomingMessage = {
+  role: "user" | "assistant";
+  content: string;
+};
+
 export async function POST(req: Request) {
   try {
     const { messages, userMessage } = await req.json();
@@ -22,9 +27,14 @@ export async function POST(req: Request) {
     const groq = new Groq({ apiKey });
 
     const validMessages = (Array.isArray(messages) ? messages : []).filter(
-      (m: unknown): m is IncomingMessage => {
+      (m: unknown): m is ValidIncomingMessage => {
         const content = (m as IncomingMessage)?.content;
-        return typeof content === "string" && content.trim() !== "";
+        const role = (m as IncomingMessage)?.role;
+        return (
+          typeof content === "string" &&
+          content.trim() !== "" &&
+          (role === "user" || role === "assistant")
+        );
       },
     );
     const normalizedUserMessage =
@@ -34,8 +44,8 @@ export async function POST(req: Request) {
       { role: "system", content: SYSTEM_PROMPT },
       ...validMessages.map(
         (m): ChatCompletionMessageParam => ({
-          role: m.role === "user" ? "user" : "assistant",
-          content: m.content as string,
+          role: m.role,
+          content: m.content,
         }),
       ),
       { role: "user", content: normalizedUserMessage },
