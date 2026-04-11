@@ -23,8 +23,8 @@ export async function POST(req: Request) {
         { status: 500 },
       );
     }
-    const systemPrompt = process.env.NEXT_PUBLIC_SYSTEM_PROMPT;
-    if (!systemPrompt) {
+    const configuredSystemPrompt = process.env.NEXT_PUBLIC_SYSTEM_PROMPT;
+    if (!configuredSystemPrompt) {
       return new Response(
         JSON.stringify({ error: "System prompt is missing." }),
         { status: 500 },
@@ -49,7 +49,7 @@ export async function POST(req: Request) {
     const hasUserMessage = normalizedUserMessage.trim() !== "";
 
     const chatMessages: ChatCompletionMessageParam[] = [
-      { role: "system", content: systemPrompt },
+      { role: "system", content: configuredSystemPrompt },
     ];
 
     for (const m of validMessages) {
