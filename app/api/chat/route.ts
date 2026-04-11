@@ -26,7 +26,9 @@ export async function POST(req: Request) {
     const configuredSystemPrompt = process.env.NEXT_PUBLIC_SYSTEM_PROMPT;
     if (!configuredSystemPrompt) {
       return new Response(
-        JSON.stringify({ error: "System prompt is missing." }),
+        JSON.stringify({
+          error: "NEXT_PUBLIC_SYSTEM_PROMPT environment variable is missing.",
+        }),
         { status: 500 },
       );
     }
