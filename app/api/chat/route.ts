@@ -15,8 +15,7 @@ export async function POST(req: Request) {
 
     const groq = new Groq({ apiKey });
 
-    const inputMessages = Array.isArray(messages) ? messages : [];
-    const validMessages = inputMessages.filter(
+    const validMessages = (Array.isArray(messages) ? messages : []).filter(
       (m: any) => typeof m?.content === "string" && m.content.trim() !== "",
     );
     const chatMessages = [
@@ -26,7 +25,7 @@ export async function POST(req: Request) {
         content: m.content,
       })),
       { role: "user", content: userMessage },
-    ] as const;
+    ];
 
     const response = await groq.chat.completions.create({
       model: "llama-3.3-70b-versatile",
