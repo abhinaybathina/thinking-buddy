@@ -1,4 +1,5 @@
 import Groq from "groq-sdk";
+import type { ChatCompletionMessageParam } from "groq-sdk/resources/chat/completions";
 import { SYSTEM_PROMPT } from "@/lib/systemPrompt";
 
 export async function POST(req: Request) {
@@ -18,13 +19,18 @@ export async function POST(req: Request) {
     const validMessages = (Array.isArray(messages) ? messages : []).filter(
       (m: any) => typeof m?.content === "string" && m.content.trim() !== "",
     );
-    const chatMessages = [
+    const normalizedUserMessage =
+      typeof userMessage === "string" ? userMessage : "";
+
+    const chatMessages: ChatCompletionMessageParam[] = [
       { role: "system", content: SYSTEM_PROMPT },
-      ...validMessages.map((m: any) => ({
-        role: m.role === "user" ? "user" : "assistant",
-        content: m.content,
-      })),
-      { role: "user", content: userMessage },
+      ...validMessages.map(
+        (m: any): ChatCompletionMessageParam => ({
+          role: m.role === "user" ? "user" : "assistant",
+          content: m.content,
+        }),
+      ),
+      { role: "user", content: normalizedUserMessage },
     ];
 
     const response = await groq.chat.completions.create({
