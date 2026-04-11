@@ -15,7 +15,10 @@ export async function POST(req: Request) {
 
     const groq = new Groq({ apiKey });
 
-    const validMessages = messages.filter((m: any) => m.content.trim() !== "");
+    const inputMessages = Array.isArray(messages) ? messages : [];
+    const validMessages = inputMessages.filter(
+      (m: any) => typeof m?.content === "string" && m.content.trim() !== "",
+    );
     const chatMessages = [
       { role: "system", content: SYSTEM_PROMPT },
       ...validMessages.map((m: any) => ({
@@ -23,11 +26,11 @@ export async function POST(req: Request) {
         content: m.content,
       })),
       { role: "user", content: userMessage },
-    ];
+    ] as const;
 
     const response = await groq.chat.completions.create({
       model: "llama-3.3-70b-versatile",
-      messages: chatMessages as any,
+      messages: chatMessages,
       temperature: 0.7,
       stream: true,
     });
@@ -36,8 +39,9 @@ export async function POST(req: Request) {
       async start(controller) {
         try {
           for await (const chunk of response) {
-            const text = chunk.choices?.[0]?.delta?.content;
-            if (text) {
+            const firstChoice = chunk.choices[0];
+            const text = firstChoice?.delta?.content;
+            if (typeof text === "string" && text.length > 0) {
               controller.enqueue(new TextEncoder().encode(text));
             }
           }
