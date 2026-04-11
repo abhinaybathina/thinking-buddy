@@ -1,6 +1,5 @@
 import Groq from "groq-sdk";
 import type { ChatCompletionMessageParam } from "groq-sdk/resources/chat/completions";
-import { SYSTEM_PROMPT } from "@/lib/systemPrompt";
 
 type IncomingMessage = {
   role?: unknown;
@@ -16,10 +15,18 @@ export async function POST(req: Request) {
   try {
     const { messages, userMessage } = await req.json();
 
-    const apiKey = process.env.GROQ_API_KEY;
+    const apiKey =
+      process.env.NEXT_PUBLIC_GROQ_API_KEY || process.env.GROQ_API_KEY;
     if (!apiKey) {
       return new Response(
         JSON.stringify({ error: "Groq API key is missing." }),
+        { status: 500 },
+      );
+    }
+    const systemPrompt = process.env.NEXT_PUBLIC_SYSTEM_PROMPT;
+    if (!systemPrompt) {
+      return new Response(
+        JSON.stringify({ error: "System prompt is missing." }),
         { status: 500 },
       );
     }
@@ -42,7 +49,7 @@ export async function POST(req: Request) {
     const hasUserMessage = normalizedUserMessage.trim() !== "";
 
     const chatMessages: ChatCompletionMessageParam[] = [
-      { role: "system", content: SYSTEM_PROMPT },
+      { role: "system", content: systemPrompt },
     ];
 
     for (const m of validMessages) {
