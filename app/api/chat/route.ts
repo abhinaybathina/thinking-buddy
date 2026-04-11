@@ -1,70 +1,44 @@
-import { GoogleGenAI } from "@google/genai";
-import { getSystemPrompt } from "../../actions";
+import Groq from "groq-sdk";
+import { SYSTEM_PROMPT } from "@/lib/systemPrompt";
 
 export async function POST(req: Request) {
   try {
     const { messages, userMessage } = await req.json();
 
-    const apiKey =
-      process.env.NEXT_PUBLIC_GEMINI_API_KEY || process.env.GEMINI_API_KEY;
+    const apiKey = process.env.GROQ_API_KEY;
     if (!apiKey) {
       return new Response(
-        JSON.stringify({ error: "Gemini API key is missing." }),
+        JSON.stringify({ error: "Groq API key is missing." }),
         { status: 500 },
       );
     }
 
-    const ai = new GoogleGenAI({ apiKey });
+    const groq = new Groq({ apiKey });
 
     const validMessages = messages.filter((m: any) => m.content.trim() !== "");
-    const chatContents: any[] = [];
+    const chatMessages = [
+      { role: "system", content: SYSTEM_PROMPT },
+      ...validMessages.map((m: any) => ({
+        role: m.role === "user" ? "user" : "assistant",
+        content: m.content,
+      })),
+      { role: "user", content: userMessage },
+    ];
 
-    for (const m of validMessages) {
-      const role = m.role === "user" ? "user" : "model";
-      if (
-        chatContents.length > 0 &&
-        chatContents[chatContents.length - 1].role === role
-      ) {
-        chatContents[chatContents.length - 1].parts[0].text +=
-          "\n\n" + m.content;
-      } else {
-        chatContents.push({
-          role,
-          parts: [{ text: m.content }],
-        });
-      }
-    }
-
-    if (
-      chatContents.length > 0 &&
-      chatContents[chatContents.length - 1].role === "user"
-    ) {
-      chatContents[chatContents.length - 1].parts[0].text +=
-        "\n\n" + userMessage;
-    } else {
-      chatContents.push({
-        role: "user",
-        parts: [{ text: userMessage }],
-      });
-    }
-
-    const systemPrompt = await getSystemPrompt();
-
-    const response = await ai.models.generateContentStream({
-      model: "gemini-3-flash-preview",
-      contents: chatContents,
-      config: {
-        systemInstruction: systemPrompt,
-        maxOutputTokens: 2000,
-      },
+    const response = await groq.chat.completions.create({
+      model: "llama-3.3-70b-versatile",
+      messages: chatMessages as any,
+      temperature: 0.7,
+      stream: true,
     });
 
     const stream = new ReadableStream({
       async start(controller) {
         try {
           for await (const chunk of response) {
-            if (chunk.text) {
-              controller.enqueue(new TextEncoder().encode(chunk.text));
+            const text = chunk.choices?.[0]?.delta?.content;
+            if (text) {
+              controller.enqueue(new TextEncoder().encode(text));
             }
           }
           controller.close();
