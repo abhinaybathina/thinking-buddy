@@ -50,13 +50,13 @@ export async function POST(req: Request) {
       typeof userMessage === "string" ? userMessage : "";
     const hasUserMessage = normalizedUserMessage.trim() !== "";
 
-    const responseFormattingInstruction =
+    const responseFormattingInstructions =
       "\n\nResponse format requirements:\n- Use clear markdown structure.\n- Prefer short section headings, bullets, and emphasis where useful.\n- Use fenced code blocks for code snippets.\n- Keep output readable and well-spaced.";
 
     const chatMessages: ChatCompletionMessageParam[] = [
       {
         role: "system",
-        content: `${configuredSystemPrompt}${responseFormattingInstruction}`,
+        content: `${configuredSystemPrompt}${responseFormattingInstructions}`,
       },
     ];
 
